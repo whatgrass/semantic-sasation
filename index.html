@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+  <meta charset="UTF-8">
+  <title>字形判斷實驗</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background: #fafafa;
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .container {
+      text-align: center;
+      max-width: 650px;
+      padding: 20px;
+    }
+
+    img.char-img {
+      max-width: 280px;
+      margin: 25px 0 35px 0;
+    }
+
+    .title {
+      font-size: 1.4rem;
+      margin-bottom: 14px;
+      font-weight: bold;
+    }
+
+    .btn-correct {
+      background: #007bff;
+      color: white;
+      font-size: 1.3rem;
+      padding: 14px 26px;
+      margin: 8px;
+      cursor: pointer;
+      border: none;
+      border-radius: 6px;
+    }
+
+    .btn-wrong {
+      background: #d9534f;
+      color: white;
+      font-size: 1.3rem;
+      padding: 14px 26px;
+      margin: 8px;
+      cursor: pointer;
+      border: none;
+      border-radius: 6px;
+    }
+
+    .btn-correct:hover {
+      background: #0069d9;
+    }
+
+    .btn-wrong:hover {
+      background: #c9302c;
+    }
+
+    .start-btn {
+      background: #333;
+      color: white;
+      padding: 14px 28px;
+      font-size: 1.3rem;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-top: 30px;
+    }
+
+    .start-btn:hover {
+      background: #000;
+    }
+  </style>
+
+  <script>
+    function shuffle(a) {
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+  </script>
+
+</head>
+
+<body>
+  <div class="container" id="stage">
+    <h2>請判斷接下來的字是否為正確的字</h2>
+    <p>若準備好，請按下「開始」。</p>
+    <button class="start-btn" onclick="start()">開始</button>
+  </div>
+
+  <script>
+    const STIM = {
+      correct: "img/correct.jpg",
+      wrong1: "img/wrong1.jpg",
+      wrong2: "img/wrong2.jpg",
+      wrong3: "img/wrong3.jpg",
+      wrong4: "img/wrong4.jpg",
+      wrong5: "img/wrong5.jpg"
+    };
+
+    let trials = [];
+
+    function start() {
+      trials = [];
+
+      for (let i = 0; i < 25; i++) {
+        trials.push({ img: STIM.correct, ans: 0 });
+      }
+
+      ["wrong1", "wrong2", "wrong3", "wrong4", "wrong5"].forEach(w => {
+        for (let i = 0; i < 5; i++) {
+          trials.push({ img: STIM[w], ans: 1 });
+        }
+      });
+
+      trials = shuffle(trials);
+
+      t = 0;
+      responses = [];
+      showTrial();
+
+      document.addEventListener("keydown", keyHandler);
+    }
+
+    let t = 0;
+    let responses = [];
+
+    function keyHandler(e) {
+      if (e.key === "f" || e.key === "F") respond(0);
+      if (e.key === "j" || e.key === "J") respond(1);
+    }
+
+    function showTrial() {
+      if (t >= trials.length) return endExperiment();
+
+      const trial = trials[t];
+      startTime = performance.now();
+
+      stage.innerHTML = `
+        <div class="title">第 ${t + 1} / ${trials.length} 題</div>
+        <img src="${trial.img}" class="char-img">
+        <div>
+          <button class="btn-correct" onclick="respond(0)">正確的字 (F)</button>
+          <button class="btn-wrong" onclick="respond(1)">字中有錯 (J)</button>
+        </div>
+      `;
+    }
+
+    function respond(choice) {
+      const rt = performance.now() - startTime;
+
+      responses.push({
+        trial: t + 1,
+        stimulus: trials[t].img,
+        response: choice,
+        correct_answer: trials[t].ans,
+        correct: choice === trials[t].ans ? 1 : 0,
+        rt: Math.round(rt)
+      });
+
+      t++;
+      showTrial();
+    }
+
+    function endExperiment() {
+      document.removeEventListener("keydown", keyHandler);
+
+      stage.innerHTML = `
+        <h2>實驗結束！</h2>
+        <p>感謝你的參與！</p>
+        <button class="start-btn" onclick="downloadCSV()">下載結果</button>
+      `;
+    }
+
+    function downloadCSV() {
+      let csv = "trial,stimulus,response,correct_answer,correct,rt\n";
+      responses.forEach(r => {
+        csv += `${r.trial},${r.stimulus},${r.response},${r.correct_answer},${r.correct},${r.rt}\n`;
+      });
+
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "results.csv";
+      a.click();
+      window.URL.revokeObjectURL(url);
+    }
+  </script>
+
+</body>
+
+</html>
